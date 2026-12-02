@@ -175,13 +175,12 @@ def test_no_flag_set():
     assert _attributes(objects["asn"])["asn"] == ["AS15169"]
 
 
-def test_trial_spent_is_partial():
-    spent = {**VPN, "trial_expired": True, **{f"is_{flag}": None for flag in vpndetection.KEYED_FLAGS}}
-    result, _ = _run(MockResponse(spent))
-
-    intelligence = _objects(result)["vpndetection-ip"]
-    assert intelligence["comment"] == vpndetection.PARTIAL_COMMENT
-    assert "is-hosting" not in _attributes(intelligence)
+def test_capped_answer_is_an_error():
+    basics = ("ip", "is_bogon", "is_relay", "is_tor", "is_anycast", "relay", "tor", "location", "hostname")
+    capped = {**{key: VPN[key] for key in basics if key in VPN}, "cap_reached": True}
+    capped["asn"] = {key: VPN["asn"][key] for key in ("asn", "name", "prefix", "country")}
+    result, _ = _run(MockResponse(capped))
+    assert result["error"] == vpndetection.CAPPED_ERROR
 
 
 def test_ipv6():

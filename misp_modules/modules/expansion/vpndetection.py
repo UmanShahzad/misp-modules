@@ -64,14 +64,14 @@ VPNDETECTION_TEMPLATE = {
 KEYED_DETECTIONS = ("hosting", "cdn", "resproxy", "dcproxy", "mobproxy", "pubproxy")
 DETECTIONS = ("vpn", "relay", "tor") + KEYED_DETECTIONS
 SERVICES = ("anycast", "carrier", "satellite", "ssh", "smtp", "web", "dns_resolver", "bittorrent")
-# Without a key, once a free key's daily trial is spent, or past the organization's overage cap, these flags are
-# left out or null: that must not read as a clean address.
+# Without a key these flags are left out or null: that must not read as a clean address.
 KEYED_FLAGS = KEYED_DETECTIONS + SERVICES
 PARTIAL_COMMENT = (
-    "Partial VPNDetection answer (no API key, a free key's daily trial is spent, or the organization's overage cap"
-    " is reached): the hosting, CDN, proxy and service flags, the city, the hostname, the organization and the"
-    " abuse contact are not included"
+    "Partial VPNDetection answer (no API key): the hosting, CDN, proxy and service flags, the city, the hostname,"
+    " the organization and the abuse contact are not included"
 )
+# An answer past the organization's lookups with every field has the basics alone, without is_vpn either.
+CAPPED_ERROR = "VPNDetection answered with the basics only: the organization's lookups with every field are used."
 
 
 class VPNDetectionError(Exception):
@@ -223,6 +223,8 @@ def handler(q=False):
         return {"error": str(e)}
     if data.get("is_bogon"):
         return {"error": f"VPNDetection reports {ip} as a bogon: a private or reserved address."}
+    if data.get("cap_reached") is True:
+        return {"error": CAPPED_ERROR}
     return build_results(attribute, ip, data)
 
 
