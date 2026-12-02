@@ -65,15 +65,15 @@ INTERNETDATA_TEMPLATE = {
         "contact."
     ),
 }
-# Without a key, once a free key's full answers for the day are used, or past the organization's overage cap,
-# these flags are left out, with the service flags, the organization and the abuse contact: that must not read as a
-# clean address.
+# Without a key these flags are left out, with the service flags, the organization and the abuse contact: that must
+# not read as a clean address.
 KEYED_FLAGS = ("vpn", "hosting", "cdn", "resproxy", "dcproxy", "mobproxy", "pubproxy")
 PARTIAL_COMMENT = (
-    "Partial InternetData answer (no API key, a free key's full answers for the day are used, or the"
-    " organization's overage cap is reached): the VPN, hosting, CDN, proxy, mobile carrier, satellite and service"
+    "Partial InternetData answer (no API key): the VPN, hosting, CDN, proxy, mobile carrier, satellite and service"
     " flags, the organization and the abuse contact are not included"
 )
+# An answer past the organization's lookups with every field has the basics alone, without is_vpn either.
+CAPPED_ERROR = "InternetData answered with the basics only: the organization's lookups with every field are used."
 DETECTIONS = ("tor", "relay") + KEYED_FLAGS
 SERVICES = ("anycast", "carrier", "satellite", "ssh", "smtp", "web", "dns_resolver", "bittorrent")
 AS_NUMBER = re.compile(r"^(?:AS)?\s*(\d{1,10})$", re.IGNORECASE)
@@ -262,6 +262,8 @@ def handler(q=False):
         return {"error": str(e)}
     if data.get("is_bogon"):
         return {"error": f"InternetData reports {ip} as a bogon: a private or reserved address."}
+    if data.get("cap_reached") is True:
+        return {"error": CAPPED_ERROR}
     return build_ip_results(attribute, ip, data)
 
 

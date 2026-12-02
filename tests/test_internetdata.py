@@ -165,14 +165,14 @@ def test_nothing_known_but_the_location_and_network():
     assert set(_objects(result)) == {"geolocation", "asn"}
 
 
-@pytest.mark.parametrize("field", ["trial_expired", "cap_reached"])
-def test_keyed_flags_held_back_is_partial(field):
-    held = {**VPN, field: True, **{f"is_{flag}": None for flag in internetdata.KEYED_FLAGS}}
-    result, _ = _run(MockResponse(held))
+def test_capped_answer_is_an_error():
+    # Past the organization's lookups with every field, a key's answer has the basics a keyless one has.
+    capped = {key: VPN[key] for key in TOR_KEYLESS}
+    capped["location"] = {key: value for key, value in VPN["location"].items() if key in TOR_KEYLESS["location"]}
+    capped["asn"] = {key: value for key, value in VPN["asn"].items() if key in TOR_KEYLESS["asn"]}
+    result, _ = _run(MockResponse({**capped, "cap_reached": True}))
 
-    intelligence = _objects(result)["internetdata-ip"]
-    assert intelligence["comment"] == internetdata.PARTIAL_COMMENT
-    assert "is-vpn" not in _attributes(intelligence)
+    assert result["error"] == internetdata.CAPPED_ERROR
 
 
 def test_ipv6():
